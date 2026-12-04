@@ -117,6 +117,34 @@ try {
   }
   if ($signedDrivers.Count -gt 40) { Add-Line "Driver listing capped at 40 entries to keep the report concise." }
 } catch { Add-Line "Signed driver inventory unavailable." }
+Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی وظایف زمان‌بندی‌شده و برنامه‌های نصب‌شده" -PercentComplete 71
+Add-Section "Third-party scheduled tasks (read-only inventory)"
+try {
+  $scheduled = @(Get-ScheduledTask | Where-Object { $_.TaskPath -notlike "\Microsoft\Windows\*" -and $_.TaskName -notlike "\Microsoft\*" })
+  Add-Line ("Non-Microsoft task entries found: " + $scheduled.Count)
+  foreach ($task in ($scheduled | Select-Object -First 50)) {
+    $taskState = "Unknown"
+    try { $taskState = (Get-ScheduledTaskInfo -TaskName $task.TaskName -TaskPath $task.TaskPath).State } catch {}
+    Add-Line ("Task: " + $task.TaskPath + $task.TaskName + " | State: " + $taskState)
+  }
+  if ($scheduled.Count -gt 50) { Add-Line "Scheduled-task listing capped at 50 entries; inventory is not exhaustive." }
+  Add-Line "Task entries are listed for review only; a task being present or enabled does not imply it is harmful or slows the system."
+} catch { Add-Line "Scheduled-task inventory unavailable on this Windows version/session." }
+Add-Section "Installed application inventory (read-only)"
+try {
+  $appPaths = @("HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*","HKLM:\Software\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*","HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*")
+  $apps = @()
+  foreach ($path in $appPaths) {
+    $apps += @(Get-ItemProperty $path | Where-Object { $_.DisplayName -and $_.DisplayName.Trim() -ne "" } | Select-Object DisplayName, DisplayVersion, Publisher, InstallDate)
+  }
+  $apps = @($apps | Sort-Object DisplayName -Unique)
+  Add-Line ("Installed app entries discovered: " + $apps.Count)
+  foreach ($app in ($apps | Select-Object -First 60)) {
+    Add-Line ("App: " + $app.DisplayName + " | Version: " + $app.DisplayVersion + " | Publisher: " + $app.Publisher + " | Install date: " + $app.InstallDate)
+  }
+  if ($apps.Count -gt 60) { Add-Line "Installed-app listing capped at 60 entries; inventory is not exhaustive." }
+  Add-Line "Publisher/name inventory does not assess trustworthiness, compatibility, or resource impact."
+} catch { Add-Line "Installed application registry inventory unavailable." }
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی رخدادهای خطا" -PercentComplete 72
 Add-Section "Recent system/application errors (last 14 days)"
 $since = (Get-Date).AddDays(-14)
@@ -182,6 +210,9 @@ try {
   $ramTotalGB = [math]::Round(((($ram | Measure-Object -Property Capacity -Sum).Sum) / 1GB),2)
   if ($ramTotalGB -gt 0 -and $ramTotalGB -lt 4) { $findings.Add("WARNING: RAM is below 4 GB; memory pressure may contribute to slowness. Confirm with Task Manager before upgrading.") }
   elseif ($ramTotalGB -ge 4) { $findings.Add("INFO: RAM inventory is $ramTotalGB GB. Capacity alone does not establish whether memory is a bottleneck.") }
+} catch {}
+try {
+  if ($scheduled.Count -gt 0) { $findings.Add("INFO: $($scheduled.Count) non-Microsoft scheduled task(s) were inventoried. Review task names and actions with Task Scheduler; presence alone is not evidence of conflict or malware.") }
 } catch {}
 try {
   if ($problemDevices.Count -gt 0) { $findings.Add("WARNING: $($problemDevices.Count) device(s) report nonzero device configuration codes. Open Device Manager and inspect device status/code; do not install drivers from untrusted sources.") }
