@@ -8,6 +8,13 @@ $outFile = Join-Path $outDir ("SAHROUD-Windows-Doctor-" + $stamp + ".txt")
 $lines = New-Object System.Collections.Generic.List[string]
 function Add-Section([string]$title) { $lines.Add(""); $lines.Add("==== " + $title + " ====") }
 function Add-Line([string]$text) { $lines.Add($text) }
+Add-Section "Report metadata and scope"
+Add-Line "SAHROUD Windows Doctor local scan | Script version: 1.2.0"
+Add-Line ("Report generated: " + (Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz"))
+Add-Line ("Collection window for event logs: last 14 days (from " + (Get-Date).AddDays(-14).ToString("yyyy-MM-dd HH:mm:ss") + ")")
+Add-Line "Mode: read-only inventory; no repair, cleanup, registry write, service modification, or update installation."
+Add-Line "Coverage: system/RAM, short CPU-process sample, volumes, disk/SMART if supported, startup, services, devices/drivers, scheduled tasks, installed apps, recent event logs, boot performance, and Windows Update inventory."
+Add-Line "Coverage is best-effort and varies by Windows version, permissions, enabled logs, and provider support; absence of a result is not proof of absence of a problem."
 function Get-WmiCompat([string]$className) {
   try { return Get-CimInstance -ClassName $className -ErrorAction Stop } catch {
     try { return Get-WmiObject -Class $className -ErrorAction Stop } catch { return $null }
