@@ -76,6 +76,21 @@ foreach ($p in $runPaths) {
 }
 $startupFolders = @("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup","$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Startup")
 foreach ($folder in $startupFolders) { if (Test-Path $folder) { Get-ChildItem $folder | ForEach-Object { Add-Line ("Startup folder item: " + $_.FullName) } }  }
+Write-Progress -Activity "SAHROUD Windows Doctor" -Status "تحلیل فهرست Startup" -PercentComplete 62
+Add-Section "Startup inventory and preliminary review (read-only)"
+try {
+  $startupCmds = @(Get-WmiCompat "Win32_StartupCommand")
+  Add-Line ("Startup commands discovered through WMI: " + $startupCmds.Count)
+  foreach ($entry in $startupCmds) {
+    Add-Line ("Name: " + $entry.Name + " | User: " + $entry.User + " | Location: " + $entry.Location + " | Command: " + $entry.Command)
+  }
+  $nameGroups = @($startupCmds | Group-Object -Property Name | Where-Object { $_.Count -gt 1 })
+  if ($nameGroups.Count -gt 0) {
+    Add-Line "Potential duplicate startup names (review manually; duplicates can be legitimate):"
+    foreach ($g in $nameGroups) { Add-Line ("  " + $g.Name + " | entries: " + $g.Count) }
+  } else { Add-Line "No duplicate startup names detected in this WMI inventory." }
+  Add-Line "Startup count alone does not establish boot impact. Check Task Manager > Startup apps for measured Startup impact and disable only entries you recognize and do not need."
+} catch { Add-Line "WMI startup command inventory unavailable." }
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی سرویس‌ها" -PercentComplete 70
 Add-Section "Services (automatic start, read-only)"
 $services = Get-WmiCompat "Win32_Service" | Where-Object { $_.StartMode -eq "Auto" }
