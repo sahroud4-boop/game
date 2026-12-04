@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#047857"><title>SAHROUD Windows Doctor</title>
+<style>
+:root{--green:#047857;--deep:#064e3b;--mint:#ecfdf5;--bg:#f4f7f6;--ink:#172b25;--muted:#6b7b75;--line:#dce7e1;--amber:#b45309;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 Tahoma,"Segoe UI",sans-serif}header{background:linear-gradient(120deg,#064e3b,#059669);color:white;padding:25px max(20px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.brand{display:flex;gap:14px;align-items:center}.logo{width:54px;height:54px;border-radius:16px;background:#ffffff20;border:1px solid #ffffff50;display:grid;place-items:center;font-size:28px}.brand h1{margin:0;font-size:23px}.brand p{margin:2px 0 0;color:#d1fae5;font-size:13px}.pill{border:1px solid #ffffff60;border-radius:999px;padding:5px 12px;font-size:12px;background:#ffffff12}.wrap{max-width:1180px;margin:25px auto;padding:0 18px}.notice{background:#fffbeb;border:1px solid #f5d58b;color:#854d0e;border-radius:13px;padding:12px 16px;margin-bottom:20px;font-size:13px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 4px 15px #12331c05}.wide{grid-column:span 8}.side{grid-column:span 4}.full{grid-column:span 12}.card h2{margin:0 0 14px;font-size:17px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{background:#f8fbf9;border:1px solid var(--line);padding:13px;border-radius:12px}.stat small{display:block;color:var(--muted)}.stat strong{font-size:20px;display:block;margin-top:3px}.status{font-size:12px;color:var(--green);font-weight:bold}.checks{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.check{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}.check .ico{background:var(--mint);color:var(--green);width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;flex-shrink:0}.check b{display:block;font-size:14px}.check small{color:var(--muted);font-size:12px}.btn{border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:bold;cursor:pointer;background:var(--green);color:white}.btn.secondary{background:#e8f5ee;color:var(--deep);border:1px solid #c9e6d5}.btn.warn{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}.btn:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;gap:10px;flex-wrap:wrap}.bar{height:8px;background:#e6eee9;border-radius:10px;overflow:hidden;margin:12px 0}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#10b981,#047857);transition:width .3s}.log{background:#0b2119;color:#c6f6d5;padding:13px;border-radius:12px;min-height:100px;max-height:250px;overflow:auto;font:12px/1.9 Consolas,monospace;white-space:pre-wrap}.result{padding:10px 12px;border-radius:10px;background:#f8faf9;border:1px solid var(--line);margin:7px 0}.result em{font-style:normal;color:var(--muted);font-size:12px}.list{padding:0;margin:0;list-style:none}.list li{padding:8px 0;border-bottom:1px solid #edf2ef}.list li:last-child{border:0}footer{text-align:center;color:var(--muted);padding:22px;font-size:12px}a{color:var(--green)}@media(max-width:800px){.wide,.side{grid-column:span 12}.stats{grid-template-columns:1fr}.checks{grid-template-columns:1fr}header{padding:20px}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">🩺</div><div><h1>SAHROUD Windows Doctor</h1><p>مرکز بررسی سلامت و عیب‌یابی ویندوز</p></div></div><span class="pill">نسخه وب • بررسی غیرمخرب</span></header>
+<main class="wrap">
+<div class="notice"><b>محدودیت امنیتی مرورگر:</b> این نسخه فقط اطلاعات قابل‌دسترسی مرورگر را می‌سنجد و به‌طور مستقیم نمی‌تواند سرویس‌ها، رجیستری، رویدادهای ویندوز، دیسک یا فایل‌های سیستم را تعمیر کند. برای تحلیل کامل سیستم، عامل محلیِ امضاشده/تأییدشده لازم خواهد بود. هیچ تغییری خودکار در رایانه انجام نمی‌شود.</div>
+<div class="grid">
+<section class="card wide"><h2>نمای کلی سیستم</h2><div class="stats">
+<div class="stat"><small>سیستم‌عامل قابل تشخیص</small><strong id="os">در حال بررسی…</strong><span class="status">اطلاعات مرورگر</span></div>
+<div class="stat"><small>مرورگر</small><strong id="browser">—</strong><span class="status">شناسایی User Agent</span></div>
+<div class="stat"><small>تعداد هسته‌های منطقی</small><strong id="cores">—</strong><span class="status">در صورت مجاز بودن</span></div>
+</div><div style="margin-top:14px" class="result"><b>حافظه:</b> <span id="memory">اطلاعات RAM فیزیکی از مرورگر قابل‌دسترسی نیست.</span></div><div class="result"><b>دیسک و سلامت SMART:</b> <em>از این صفحه قابل خواندن نیست؛ نیاز به بررسی محلی دارد.</em></div></section>
+<section class="card side"><h2>شروع بررسی</h2><p style="color:var(--muted);font-size:13px">اسکن پایه مرورگر و سازگاری را انجام دهید. نتایج واقعی سیستم در این نسخه محدود است.</p><div class="actions"><button class="btn" id="scan">اجرای بررسی پایه</button><button class="btn secondary" id="clear">پاک‌کردن گزارش</button></div><div class="bar"><span id="progress"></span></div><div id="progressText" class="status">آماده اجرا</div></section>
+<section class="card full"><h2>ماژول‌های عیب‌یابی</h2><div class="checks">
+<div class="check"><span class="ico">⚙️</span><div><b>ویژگی‌های سیستم و مرورگر</b><small>قابل اجرا از داخل صفحه</small></div></div>
+<div class="check"><span class="ico">🧠</span><div><b>RAM و فشار حافظه</b><small>اطلاعات حافظه فیزیکی در دسترس مرورگر نیست</small></div></div>
+<div class="check"><span class="ico">💽</span><div><b>دیسک، SMART و خطاها</b><small>نیازمند ابزار محلی؛ فعلاً صرفاً راهنمایی</small></div></div>
+<div class="check"><span class="ico">🚀</span><div><b>Startup و برنامه‌های پس‌زمینه</b><small>قابل مشاهده/تغییر مستقیم از مرورگر نیست</small></div></div>
+<div class="check"><span class="ico">🧾</span><div><b>Event Viewer و خطاهای سیستم</b><small>نیازمند دسترسی محلی به ویندوز</small></div></div>
+<div class="check"><span class="ico">🛡️</span><div><b>بررسی فایل‌های سیستم (SFC/DISM)</b><small>اجرای تعمیر نیازمند تأیید کاربر و دسترسی ادمین است</small></div></div>
+</div></section>
+<section class="card wide"><h2>گزارش بررسی</h2><div id="report" class="log">SAHROUD Windows Doctor آماده است.
+برای آغاز، «اجرای بررسی پایه» را بزنید.</div></section>
+<section class="card side"><h2>اقدامات امن پیشنهادی</h2><ul class="list">
+<li>۱. از فایل‌های مهم نسخه پشتیبان تهیه کنید.</li>
+<li>۲. فضای خالی دیسک و وضعیت Windows Update را از تنظیمات ویندوز بررسی کنید.</li>
+<li>۳. برنامه‌های Startup را از Task Manager بررسی کنید؛ موارد ناشناخته را حذف نکنید.</li>
+<li>۴. در صورت مشاهده خطا، گزارش دقیق را قبل از تعمیر ذخیره کنید.</li>
+<li>۵. ابزارهای رجیستری‌پاک‌کن و غیرفعال‌سازی انبوه سرویس‌ها توصیه نمی‌شوند.</li>
+</ul></section>
+</div></main><footer>SAHROUD Windows Doctor • نسخه وب اولیه • بررسی‌ها غیرمخرب هستند</footer>
+<script>
+const $=id=>document.getElementById(id);
+function detect(){const ua=navigator.userAgent;let os="نامشخص";if(/Windows NT 10/.test(ua))os="Windows 10 / 11 (تشخیص محدود)";else if(/Windows NT 6.1/.test(ua))os="Windows 7";else if(/Windows/.test(ua))os="Windows";else if(/Mac OS/.test(ua))os="macOS";else if(/Linux/.test(ua))os="Linux";$("os").textContent=os;let br="مرورگر نامشخص";if(/Edg\//.test(ua))br="Microsoft Edge";else if(/Chrome\//.test(ua))br="Google Chrome";else if(/Firefox\//.test(ua))br="Mozilla Firefox";else if(/Safari\//.test(ua))br="Safari";$("browser").textContent=br;$("cores").textContent=navigator.hardwareConcurrency||"غیرقابل‌دسترسی";$("memory").textContent=navigator.deviceMemory?("حدود "+navigator.deviceMemory+" GB حافظه قابل‌گزارش مرورگر (نه RAM دقیق)"): "اطلاعات RAM فیزیکی از مرورگر قابل‌دسترسی نیست."}
+detect();let running=false;
+$("scan").addEventListener("click",async()=>{if(running)return;running=true;$("scan").disabled=true;$("progress").style.width="0%";$("progressText").textContent="در حال بررسی…";let log=[];const steps=[["آغاز بررسی پایه","موتور بررسی فعال شد."],["تشخیص عامل کاربر","User-Agent دریافت شد؛ تشخیص ویندوز قطعی نیست."],["بررسی قابلیت‌ها","تعداد هسته‌های منطقی: "+(navigator.hardwareConcurrency||"محدود/ناموجود")],["بررسی حافظه مرورگر","مقدار گزارش‌شده: "+(navigator.deviceMemory?navigator.deviceMemory+" GB":"در دسترس نیست")],["بررسی دسترسی‌های ایمن","هیچ دسترسی مستقیم به فایل‌ها، سرویس‌ها یا رجیستری اخذ نشده."],["جمع‌بندی","اسکن پایه کامل شد؛ برای بررسی کامل ویندوز به عامل محلی نیاز است."]];
+for(let i=0;i<steps.length;i++){await new Promise(r=>setTimeout(r,350));log.push("["+new Date().toLocaleTimeString("fa-IR")+"] "+steps[i][0]+" — "+steps[i][1]);$("report").textContent=log.join("\n");$("report").scrollTop=$("report").scrollHeight;$("progress").style.width=((i+1)/steps.length*100)+"%";$("progressText").textContent=((i+1)/steps.length*100).toFixed(0)+"٪";}
+$("progressText").textContent="بررسی پایه تمام شد • بدون تغییر در سیستم";$("scan").disabled=false;running=false;});
+$("clear").addEventListener("click",()=>{$("report").textContent="گزارش پاک شد. برای اجرای بررسی روی دکمه مربوطه بزنید.";$("progress").style.width="0%";$("progressText").textContent="آماده اجرا";});
+</script></body></html>
