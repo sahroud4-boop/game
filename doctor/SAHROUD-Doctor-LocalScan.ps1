@@ -42,7 +42,7 @@ foreach ($p in $runPaths) {
   if (Test-Path $p) { Add-Line ("Registry key: " + $p); $props = Get-ItemProperty $p; if ($props) { $props.PSObject.Properties | Where-Object { $_.Name -notmatch "^PS" } | ForEach-Object { Add-Line ("  " + $_.Name + " = " + $_.Value) } } }
 }
 $startupFolders = @("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup","$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Startup")
-foreach ($folder in $startupFolders) { if (Test-Path $folder) { Get-ChildItem $folder | ForEach-Object { Add-Line ("Startup folder item: " + $_.FullName) } } 
+foreach ($folder in $startupFolders) { if (Test-Path $folder) { Get-ChildItem $folder | ForEach-Object { Add-Line ("Startup folder item: " + $_.FullName) } }  }
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی سرویس‌ها" -PercentComplete 70
 Add-Section "Services (automatic start, read-only)"
 $services = Get-WmiCompat "Win32_Service" | Where-Object { $_.StartMode -eq "Auto" }
