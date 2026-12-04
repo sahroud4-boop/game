@@ -216,6 +216,19 @@ try {
   elseif ($ramTotalGB -ge 4) { $findings.Add("INFO: RAM inventory is $ramTotalGB GB. Capacity alone does not establish whether memory is a bottleneck.") }
 } catch {}
 try {
+  if ($cpuRows -and $cpuRows.Count -gt 0) {
+    $peakCpu = @($cpuRows | Sort-Object CpuPct -Descending | Select-Object -First 3)
+    foreach ($candidate in $peakCpu) {
+      if ([double]$candidate.CpuPct -ge 20) {
+        $findings.Add("INFO: Process $($candidate.Name) (PID $($candidate.Id)) reached about $($candidate.CpuPct)% normalized CPU during the 3-second snapshot. This is a brief sample, not proof it caused overall slowness; repeat under the affected workload and compare Task Manager.")
+      }
+    }
+    if (@($peakCpu | Where-Object { [double]$_.CpuPct -ge 20 }).Count -eq 0) {
+      $findings.Add("INFO: No process in the top-3 CPU snapshot reached 20% normalized CPU. Short sampling may miss intermittent or disk/memory bottlenecks.")
+    }
+  }
+} catch {}
+try {
   if ($scheduled.Count -gt 0) { $findings.Add("INFO: $($scheduled.Count) non-Microsoft scheduled task(s) were inventoried. Review task names and actions with Task Scheduler; presence alone is not evidence of conflict or malware.") }
 } catch {}
 try {
