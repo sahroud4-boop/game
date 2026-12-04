@@ -175,7 +175,14 @@ try {
       Add-Line "Repeated event groups (3+ occurrences; investigate context, repetition alone is not proof of root cause):"
       foreach ($g in $eventGroups) {
         $sample = $g.Group | Select-Object -First 1
-        Add-Line ("Count: " + $g.Count + " | Log: " + $sample.LogName + " | ID: " + $sample.Id + " | Provider: " + $sample.ProviderName)
+        $datedGroup = @($g.Group | Where-Object { $_.TimeCreated } | Sort-Object -Property TimeCreated)
+        $firstSeen = "unknown"
+        $lastSeen = "unknown"
+        if ($datedGroup.Count -gt 0) {
+          $firstSeen = $datedGroup[0].TimeCreated.ToString("yyyy-MM-dd HH:mm")
+          $lastSeen = $datedGroup[$datedGroup.Count - 1].TimeCreated.ToString("yyyy-MM-dd HH:mm")
+        }
+        Add-Line ("Count: " + $g.Count + " | First: " + $firstSeen + " | Last: " + $lastSeen + " | Log: " + $sample.LogName + " | ID: " + $sample.Id + " | Provider: " + $sample.ProviderName)
       }
     } else { Add-Line "No event group with 3 or more occurrences found in the retrieved error sample." }
   } else { Add-Line "Error event collection is unavailable; repeated-event summary skipped." }
