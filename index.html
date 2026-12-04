@@ -17,7 +17,7 @@
 <div class="stat"><small>مرورگر</small><strong id="browser">—</strong><span class="status">شناسایی User Agent</span></div>
 <div class="stat"><small>تعداد هسته‌های منطقی</small><strong id="cores">—</strong><span class="status">در صورت مجاز بودن</span></div>
 </div><div style="margin-top:14px" class="result"><b>حافظه:</b> <span id="memory">اطلاعات RAM فیزیکی از مرورگر قابل‌دسترسی نیست.</span></div><div class="result"><b>دیسک و سلامت SMART:</b> <em>از این صفحه قابل خواندن نیست؛ نیاز به بررسی محلی دارد.</em></div></section>
-<section class="card side"><h2>شروع بررسی</h2><p style="color:var(--muted);font-size:13px">اسکن پایه مرورگر و سازگاری را انجام دهید. نتایج واقعی سیستم در این نسخه محدود است.</p><div class="actions"><button class="btn" id="scan">اجرای بررسی پایه</button><button class="btn secondary" id="clear">پاک‌کردن گزارش</button></div><div class="bar"><span id="progress"></span></div><div id="progressText" class="status">آماده اجرا</div></section>
+<section class="card side"><h2>شروع بررسی</h2><p style="color:var(--muted);font-size:13px">اسکن پایه مرورگر و سازگاری را انجام دهید. نتایج واقعی سیستم در این نسخه محدود است.</p><div class="actions"><button class="btn" id="scan">اجرای بررسی پایه</button><button class="btn secondary" id="save">ذخیره گزارش TXT</button><button class="btn secondary" id="clear">پاک‌کردن گزارش</button></div><div class="bar"><span id="progress"></span></div><div id="progressText" class="status">آماده اجرا</div></section>
 <section class="card full"><h2>ماژول‌های عیب‌یابی</h2><div class="checks">
 <div class="check"><span class="ico">⚙️</span><div><b>ویژگی‌های سیستم و مرورگر</b><small>قابل اجرا از داخل صفحه</small></div></div>
 <div class="check"><span class="ico">🧠</span><div><b>RAM و فشار حافظه</b><small>اطلاعات حافظه فیزیکی در دسترس مرورگر نیست</small></div></div>
@@ -29,11 +29,11 @@
 <section class="card wide"><h2>گزارش بررسی</h2><div id="report" class="log">SAHROUD Windows Doctor آماده است.
 برای آغاز، «اجرای بررسی پایه» را بزنید.</div></section>
 <section class="card side"><h2>اقدامات امن پیشنهادی</h2><ul class="list">
-<li>۱. از فایل‌های مهم نسخه پشتیبان تهیه کنید.</li>
-<li>۲. فضای خالی دیسک و وضعیت Windows Update را از تنظیمات ویندوز بررسی کنید.</li>
-<li>۳. برنامه‌های Startup را از Task Manager بررسی کنید؛ موارد ناشناخته را حذف نکنید.</li>
-<li>۴. در صورت مشاهده خطا، گزارش دقیق را قبل از تعمیر ذخیره کنید.</li>
-<li>۵. ابزارهای رجیستری‌پاک‌کن و غیرفعال‌سازی انبوه سرویس‌ها توصیه نمی‌شوند.</li>
+<li><a href="ms-settings:windowsupdate">۱. بازکردن تنظیمات Windows Update</a></li><li><a href="ms-settings:storage">۲. بازکردن تنظیمات فضای ذخیره‌سازی</a></li><li><a href="ms-settings:startupapps">۳. بازکردن تنظیمات برنامه‌های Startup (در نسخه‌های پشتیبانی‌شده)</a></li><li>۴. از فایل‌های مهم نسخه پشتیبان تهیه کنید.</li>
+<li>۵. فضای خالی دیسک و وضعیت Windows Update را از تنظیمات ویندوز بررسی کنید.</li>
+<li>۶. برنامه‌های Startup را از Task Manager بررسی کنید؛ موارد ناشناخته را حذف نکنید.</li>
+<li>۷. در صورت مشاهده خطا، گزارش دقیق را قبل از تعمیر ذخیره کنید.</li>
+<li>۸. ابزارهای رجیستری‌پاک‌کن و غیرفعال‌سازی انبوه سرویس‌ها توصیه نمی‌شوند.</li>
 </ul></section>
 </div></main><footer>SAHROUD Windows Doctor • نسخه وب اولیه • بررسی‌ها غیرمخرب هستند</footer>
 <script>
@@ -43,5 +43,5 @@ detect();let running=false;
 $("scan").addEventListener("click",async()=>{if(running)return;running=true;$("scan").disabled=true;$("progress").style.width="0%";$("progressText").textContent="در حال بررسی…";let log=[];const steps=[["آغاز بررسی پایه","موتور بررسی فعال شد."],["تشخیص عامل کاربر","User-Agent دریافت شد؛ تشخیص ویندوز قطعی نیست."],["بررسی قابلیت‌ها","تعداد هسته‌های منطقی: "+(navigator.hardwareConcurrency||"محدود/ناموجود")],["بررسی حافظه مرورگر","مقدار گزارش‌شده: "+(navigator.deviceMemory?navigator.deviceMemory+" GB":"در دسترس نیست")],["بررسی دسترسی‌های ایمن","هیچ دسترسی مستقیم به فایل‌ها، سرویس‌ها یا رجیستری اخذ نشده."],["جمع‌بندی","اسکن پایه کامل شد؛ برای بررسی کامل ویندوز به عامل محلی نیاز است."]];
 for(let i=0;i<steps.length;i++){await new Promise(r=>setTimeout(r,350));log.push("["+new Date().toLocaleTimeString("fa-IR")+"] "+steps[i][0]+" — "+steps[i][1]);$("report").textContent=log.join("\n");$("report").scrollTop=$("report").scrollHeight;$("progress").style.width=((i+1)/steps.length*100)+"%";$("progressText").textContent=((i+1)/steps.length*100).toFixed(0)+"٪";}
 $("progressText").textContent="بررسی پایه تمام شد • بدون تغییر در سیستم";$("scan").disabled=false;running=false;});
-$("clear").addEventListener("click",()=>{$("report").textContent="گزارش پاک شد. برای اجرای بررسی روی دکمه مربوطه بزنید.";$("progress").style.width="0%";$("progressText").textContent="آماده اجرا";});
+$("save").addEventListener("click",()=>{const text="SAHROUD Windows Doctor — گزارش بررسی\\nزمان ذخیره: "+new Date().toLocaleString("fa-IR")+"\\n\\n"+$("report").textContent+"\\n\\nمحدودیت: این گزارش اسکن مرورگری است و نتیجه بررسی مستقیم سخت‌افزار/ویندوز نیست.";const blob=new Blob([text],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="SAHROUD-Windows-Doctor-report.txt";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);});\n$("clear").addEventListener("click",()=>{$("report").textContent="گزارش پاک شد. برای اجرای بررسی روی دکمه مربوطه بزنید.";$("progress").style.width="0%";$("progressText").textContent="آماده اجرا";});
 </script></body></html>
