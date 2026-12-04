@@ -334,6 +334,28 @@ try {
     if ($s.PredictFailure -eq $true) { $findings.Add("CRITICAL: SMART predicts disk failure. Back up important files promptly and confirm with a manufacturer diagnostic.") }
   }
 } catch {}
+# Add context-aware clues for selected Windows event IDs; these remain indicators, not diagnoses.
+try {
+  if ($events) {
+    $targetEventRules = @(
+      @{ Id=41; Name="Kernel-Power unexpected restart"; Level="WARNING"; Advice="Check power delivery, sudden shutdowns, and crash/bugcheck records; event 41 alone does not identify the cause." },
+      @{ Id=7; Name="Disk bad block"; Level="WARNING"; Advice="Back up important data and run the disk manufacturer's diagnostic; inspect the full event and device path." },
+      @{ Id=51; Name="Disk I/O paging error"; Level="WARNING"; Advice="Review disk/connection/controller health and correlate with freezes; back up important data." },
+      @{ Id=153; Name="Disk I/O retry"; Level="INFO"; Advice="Correlate with storage latency, cable/controller, and workload; repeated retries may indicate storage trouble." },
+      @{ Id=1002; Name="Application hang"; Level="INFO"; Advice="Identify the application and repeat under the same scenario; check its updates and related events." },
+      @{ Id=1000; Name="Application crash"; Level="INFO"; Advice="Review faulting application/module details and compare recurring occurrences; event ID alone is insufficient." },
+      @{ Id=17; Name="WHEA corrected hardware error"; Level="INFO"; Advice="Review WHEA details (component/bus) and recurrence; corrected errors are clues, not proof of a failing component." },
+      @{ Id=18; Name="WHEA hardware error"; Level="WARNING"; Advice="Inspect full WHEA record and back up data; consider qualified hardware diagnostics." },
+      @{ Id=19; Name="WHEA corrected machine check"; Level="INFO"; Advice="Review full WHEA record and recurrence for component-specific clues." }
+    )
+    foreach ($rule in $targetEventRules) {
+      $matched = @($events | Where-Object { [int]$_.Id -eq $rule.Id -and ($_.ProviderName -match "Kernel-Power|Disk|WHEA|Application Error|Application Hang") })
+      if ($matched.Count -ge 3) {
+        $findings.Add("$($rule.Level): $($rule.Name) event ID $($rule.Id) occurred $($matched.Count) times in the retrieved sample. $($rule.Advice)")
+      }
+    }
+  }
+} catch {}
 try {
   $stoppedAuto = @($services | Where-Object { $_.State -ne "Running" })
   if ($stoppedAuto.Count -gt 0) { $findings.Add("INFO: $($stoppedAuto.Count) automatic-start services are not running. This can be normal; do not enable/disable services solely from this count.") }
