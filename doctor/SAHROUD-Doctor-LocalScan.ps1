@@ -95,6 +95,28 @@ Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی سرویس
 Add-Section "Services (automatic start, read-only)"
 $services = Get-WmiCompat "Win32_Service" | Where-Object { $_.StartMode -eq "Auto" }
 foreach ($svc in $services) { Add-Line ($svc.Name + " | State: " + $svc.State + " | Start: " + $svc.StartMode + " | " + $svc.DisplayName) }
+Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی وضعیت دستگاه‌ها و درایورها" -PercentComplete 68
+Add-Section "Device and driver inventory (read-only)"
+$problemDevices = @()
+try {
+  $pnp = @(Get-WmiCompat "Win32_PnPEntity")
+  $problemDevices = @($pnp | Where-Object { $_.ConfigManagerErrorCode -ne 0 })
+  Add-Line ("Plug-and-play devices inventoried: " + $pnp.Count)
+  if ($problemDevices.Count -gt 0) {
+    Add-Line "Devices reporting nonzero Configuration Manager codes (review device manager; codes do not alone prove driver conflict):"
+    foreach ($dev in $problemDevices) {
+      Add-Line ("Name: " + $dev.Name + " | Code: " + $dev.ConfigManagerErrorCode + " | PNP ID: " + $dev.PNPDeviceID)
+    }
+  } else { Add-Line "No devices with nonzero Configuration Manager codes were returned by WMI." }
+} catch { Add-Line "Plug-and-play device inventory unavailable." }
+try {
+  $signedDrivers = @(Get-WmiCompat "Win32_PnPSignedDriver")
+  Add-Line ("Signed PnP drivers inventoried: " + $signedDrivers.Count)
+  foreach ($drv in ($signedDrivers | Where-Object { $_.DeviceName -and $_.DriverVersion } | Select-Object -First 40)) {
+    Add-Line ("Device: " + $drv.DeviceName + " | Provider: " + $drv.DriverProviderName + " | Version: " + $drv.DriverVersion + " | Date: " + $drv.DriverDate + " | INF: " + $drv.InfName)
+  }
+  if ($signedDrivers.Count -gt 40) { Add-Line "Driver listing capped at 40 entries to keep the report concise." }
+} catch { Add-Line "Signed driver inventory unavailable." }
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی رخدادهای خطا" -PercentComplete 72
 Add-Section "Recent system/application errors (last 14 days)"
 $since = (Get-Date).AddDays(-14)
@@ -160,6 +182,9 @@ try {
   $ramTotalGB = [math]::Round(((($ram | Measure-Object -Property Capacity -Sum).Sum) / 1GB),2)
   if ($ramTotalGB -gt 0 -and $ramTotalGB -lt 4) { $findings.Add("WARNING: RAM is below 4 GB; memory pressure may contribute to slowness. Confirm with Task Manager before upgrading.") }
   elseif ($ramTotalGB -ge 4) { $findings.Add("INFO: RAM inventory is $ramTotalGB GB. Capacity alone does not establish whether memory is a bottleneck.") }
+} catch {}
+try {
+  if ($problemDevices.Count -gt 0) { $findings.Add("WARNING: $($problemDevices.Count) device(s) report nonzero device configuration codes. Open Device Manager and inspect device status/code; do not install drivers from untrusted sources.") }
 } catch {}
 try {
   if ($perfEvents) {
