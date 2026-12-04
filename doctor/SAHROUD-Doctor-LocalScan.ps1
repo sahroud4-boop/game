@@ -89,6 +89,28 @@ try {
 } catch {
   try { $events = Get-EventLog -LogName System -EntryType Error -After $since -Newest 100; foreach ($e in $events) { Add-Line ($e.TimeGenerated.ToString() + " | System | ID " + $e.EventID + " | " + $e.Source + " | " + $e.Message) } } catch { Add-Line "Event log query unavailable or access denied." }
 }
+Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی وضعیت Windows Update" -PercentComplete 78
+Add-Section "Windows Update inventory (read-only)"
+try {
+  $wuSvc = Get-WmiCompat "Win32_Service" | Where-Object { $_.Name -eq "wuauserv" } | Select-Object -First 1
+  if ($wuSvc) { Add-Line ("Windows Update service | State: " + $wuSvc.State + " | Start mode: " + $wuSvc.StartMode) }
+  else { Add-Line "Windows Update service details unavailable." }
+} catch { Add-Line "Windows Update service query unavailable." }
+try {
+  $hotfixes = Get-WmiCompat "Win32_QuickFixEngineering" | Sort-Object -Property InstalledOn -Descending | Select-Object -First 10
+  Add-Line "Recent installed hotfixes (up to 10; does not show whether updates are currently pending):"
+  foreach ($h in $hotfixes) { Add-Line ("  " + $h.HotFixID + " | " + $h.InstalledOn + " | " + $h.Description) }
+} catch { Add-Line "Installed hotfix inventory unavailable." }
+try {
+  $wuLog = "Microsoft-Windows-WindowsUpdateClient/Operational"
+  $wuEvents = Get-WinEvent -FilterHashtable @{LogName=$wuLog; StartTime=$since} -MaxEvents 40 -ErrorAction Stop
+  Add-Line "Windows Update Client operational events (last 14 days; recent 40):"
+  foreach ($e in $wuEvents) {
+    $msg = ($e.Message -replace "\s+"," ")
+    Add-Line ($e.TimeCreated.ToString() + " | ID " + $e.Id + " | " + $msg.Substring(0,[math]::Min(220,$msg.Length)))
+  }
+} catch { Add-Line "Windows Update operational log unavailable, disabled, or access denied." }
+Add-Line "This section inventories service state, installed hotfix history, and logged events. It does not determine pending updates or initiate update/repair operations."
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "تکمیل گزارش" -PercentComplete 100
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "تحلیل اولیه یافته‌ها" -PercentComplete 92
 Add-Section "Rule-based preliminary findings"
