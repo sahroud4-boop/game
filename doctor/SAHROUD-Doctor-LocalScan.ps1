@@ -117,6 +117,20 @@ try {
     } else { Add-Line "No event group with 3 or more occurrences found in the retrieved error sample." }
   } else { Add-Line "Error event collection is unavailable; repeated-event summary skipped." }
 } catch { Add-Line "Repeated-event aggregation unavailable." }
+Add-Section "Boot and application startup performance events (read-only)"
+try {
+  $perfLog = "Microsoft-Windows-Diagnostics-Performance/Operational"
+  $perfEvents = @(Get-WinEvent -FilterHashtable @{LogName=$perfLog; StartTime=$since; Id=@(100,101,102,103,106,107,109,110,111,200,201)} -MaxEvents 40 -ErrorAction Stop)
+  if ($perfEvents.Count -gt 0) {
+    Add-Line "Windows Diagnostics-Performance events from the last 14 days (up to 40):"
+    foreach ($e in $perfEvents) {
+      $msg = ($e.Message -replace "\s+"," ")
+      Add-Line ($e.TimeCreated.ToString() + " | ID " + $e.Id + " | " + $e.ProviderName + " | " + $msg.Substring(0,[math]::Min(300,$msg.Length)))
+    }
+    $bootEvents = @($perfEvents | Where-Object { $_.Id -eq 100 } | Sort-Object TimeCreated -Descending | Select-Object -First 5)
+    if ($bootEvents.Count -gt 0) { Add-Line "Recent boot-performance event 100 records are included above; review duration fields in event details/message where available." }
+  } else { Add-Line "No matching boot/startup performance events found in the returned time window." }
+} catch { Add-Line "Diagnostics-Performance log unavailable, disabled, or access denied (common on some Windows editions/configurations)." }
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی وضعیت Windows Update" -PercentComplete 78
 Add-Section "Windows Update inventory (read-only)"
 try {
@@ -146,6 +160,14 @@ try {
   $ramTotalGB = [math]::Round(((($ram | Measure-Object -Property Capacity -Sum).Sum) / 1GB),2)
   if ($ramTotalGB -gt 0 -and $ramTotalGB -lt 4) { $findings.Add("WARNING: RAM is below 4 GB; memory pressure may contribute to slowness. Confirm with Task Manager before upgrading.") }
   elseif ($ramTotalGB -ge 4) { $findings.Add("INFO: RAM inventory is $ramTotalGB GB. Capacity alone does not establish whether memory is a bottleneck.") }
+} catch {}
+try {
+  if ($perfEvents) {
+    $appDelay = @($perfEvents | Where-Object { $_.Id -in @(101,102,103,106,110,111) })
+    if ($appDelay.Count -gt 0) { $findings.Add("INFO: $($appDelay.Count) startup/application performance degradation event(s) were logged in the collected sample. Review event details to identify the specific app, service, driver, or task; do not disable components based only on event count.") }
+    $bootPerf = @($perfEvents | Where-Object { $_.Id -eq 100 })
+    if ($bootPerf.Count -gt 0) { $findings.Add("INFO: $($bootPerf.Count) boot-performance event 100 record(s) were found in the sample. Compare boot duration and event data across dates to establish a trend.") }
+  }
 } catch {}
 try {
   foreach ($v in $volumes) {
