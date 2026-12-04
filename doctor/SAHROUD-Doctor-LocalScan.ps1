@@ -263,6 +263,27 @@ Add-Line "This section inventories service state, installed hotfix history, and 
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "تحلیل اولیه یافته‌ها" -PercentComplete 92
 Add-Section "Rule-based preliminary findings"
 $findings = New-Object System.Collections.Generic.List[string]
+# Correlate repeated error groups into actionable but cautious findings.
+try {
+  if ($eventGroups) {
+    foreach ($g in $eventGroups) {
+      $sample = $g.Group | Select-Object -First 1
+      if ($g.Count -ge 5) {
+        $findings.Add("WARNING: Repeated event group: $($g.Count) occurrences | Log '$($sample.LogName)' | Event ID $($sample.Id) | Provider '$($sample.ProviderName)'. Inspect the full event details and correlate with the affected time/workload; repetition is not root-cause proof.")
+      } elseif ($g.Count -ge 3) {
+        $findings.Add("INFO: Event group repeated $($g.Count) times | Log '$($sample.LogName)' | Event ID $($sample.Id) | Provider '$($sample.ProviderName)'. Review context if symptoms match.")
+      }
+    }
+  }
+} catch {}
+try {
+  if ($startupCmds) {
+    $startupCount = @($startupCmds).Count
+    if ($startupCount -ge 25) {
+      $findings.Add("INFO: $startupCount startup command entries were inventoried. This is a review cue only; count does not establish boot slowdown. Check measured Startup impact in Task Manager.")
+    }
+  }
+} catch {}
 try {
   $ramTotalGB = [math]::Round(((($ram | Measure-Object -Property Capacity -Sum).Sum) / 1GB),2)
   if ($ramTotalGB -gt 0 -and $ramTotalGB -lt 4) { $findings.Add("WARNING: RAM is below 4 GB; memory pressure may contribute to slowness. Confirm with Task Manager before upgrading.") }
