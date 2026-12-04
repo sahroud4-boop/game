@@ -248,7 +248,9 @@ try {
   if ($stoppedAuto.Count -gt 0) { $findings.Add("INFO: $($stoppedAuto.Count) automatic-start services are not running. This can be normal; do not enable/disable services solely from this count.") }
 } catch {}
 if ($findings.Count -eq 0) { $findings.Add("No high-confidence rule-based warning was detected from the available inventory. This is not a clean bill of health.") }
-foreach ($finding in $findings) { Add-Line $finding }
+Add-Line "Finding display order: CRITICAL, WARNING, then INFO (severity is heuristic, not a confirmed diagnosis)."
+$sortedFindings = @($findings | Sort-Object { if ($_ -like "CRITICAL:*") { 0 } elseif ($_ -like "WARNING:*") { 1 } else { 2 } })
+foreach ($finding in $sortedFindings) { Add-Line $finding }
 Add-Line "Interpretation: these are preliminary heuristics. Correlate with Task Manager (CPU, Memory, Disk), workload, and repeated event IDs before taking action."
 Add-Section "Safety notes"
 Add-Line "This report gathers read-only inventory and recent error data. It has not changed system settings."
