@@ -95,7 +95,7 @@ Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی سرویس
 Add-Section "Services (automatic start, read-only)"
 $services = Get-WmiCompat "Win32_Service" | Where-Object { $_.StartMode -eq "Auto" }
 foreach ($svc in $services) { Add-Line ($svc.Name + " | State: " + $svc.State + " | Start: " + $svc.StartMode + " | " + $svc.DisplayName) }
-Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی رخدادهای خطا" -PercentComplete 85
+Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی رخدادهای خطا" -PercentComplete 72
 Add-Section "Recent system/application errors (last 14 days)"
 $since = (Get-Date).AddDays(-14)
 try {
@@ -104,6 +104,19 @@ try {
 } catch {
   try { $events = Get-EventLog -LogName System -EntryType Error -After $since -Newest 100; foreach ($e in $events) { Add-Line ($e.TimeGenerated.ToString() + " | System | ID " + $e.EventID + " | " + $e.Source + " | " + $e.Message) } } catch { Add-Line "Event log query unavailable or access denied." }
 }
+Add-Section "Repeated error event summary (last 14 days)"
+try {
+  if ($events) {
+    $eventGroups = @($events | Group-Object -Property LogName, Id, ProviderName | Where-Object { $_.Count -ge 3 } | Sort-Object Count -Descending | Select-Object -First 15)
+    if ($eventGroups.Count -gt 0) {
+      Add-Line "Repeated event groups (3+ occurrences; investigate context, repetition alone is not proof of root cause):"
+      foreach ($g in $eventGroups) {
+        $sample = $g.Group | Select-Object -First 1
+        Add-Line ("Count: " + $g.Count + " | Log: " + $sample.LogName + " | ID: " + $sample.Id + " | Provider: " + $sample.ProviderName)
+      }
+    } else { Add-Line "No event group with 3 or more occurrences found in the retrieved error sample." }
+  } else { Add-Line "Error event collection is unavailable; repeated-event summary skipped." }
+} catch { Add-Line "Repeated-event aggregation unavailable." }
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی وضعیت Windows Update" -PercentComplete 78
 Add-Section "Windows Update inventory (read-only)"
 try {
@@ -126,7 +139,6 @@ try {
   }
 } catch { Add-Line "Windows Update operational log unavailable, disabled, or access denied." }
 Add-Line "This section inventories service state, installed hotfix history, and logged events. It does not determine pending updates or initiate update/repair operations."
-Write-Progress -Activity "SAHROUD Windows Doctor" -Status "تکمیل گزارش" -PercentComplete 100
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "تحلیل اولیه یافته‌ها" -PercentComplete 92
 Add-Section "Rule-based preliminary findings"
 $findings = New-Object System.Collections.Generic.List[string]
@@ -134,6 +146,13 @@ try {
   $ramTotalGB = [math]::Round(((($ram | Measure-Object -Property Capacity -Sum).Sum) / 1GB),2)
   if ($ramTotalGB -gt 0 -and $ramTotalGB -lt 4) { $findings.Add("WARNING: RAM is below 4 GB; memory pressure may contribute to slowness. Confirm with Task Manager before upgrading.") }
   elseif ($ramTotalGB -ge 4) { $findings.Add("INFO: RAM inventory is $ramTotalGB GB. Capacity alone does not establish whether memory is a bottleneck.") }
+} catch {}
+try {
+  foreach ($v in $volumes) {
+    $freePct = [double]($v.FreeSpace / $v.Size * 100)
+    if ($freePct -lt 10) { $findings.Add("WARNING: Drive $($v.DeviceID) has only $([math]::Round($freePct,1))% free space. Review files and backups before cleanup; no files were deleted.") }
+    elseif ($freePct -lt 15) { $findings.Add("INFO: Drive $($v.DeviceID) is low on free space ($([math]::Round($freePct,1))%). Monitor storage usage.") }
+  }
 } catch {}
 try {
   foreach ($d in $disks) {
