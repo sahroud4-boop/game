@@ -1,9 +1,16 @@
-# Game
+# SAHROUD Windows Doctor (branch: doctor)
 
-Repository for the **حمله تاسی | Dice Assault** project.
+نسخه وب اولیه ابزار تشخیص و راهنمای عیب‌یابی ویندوز، فارسی و RTL.
 
-## Development
+## اجرای آنلاین
+پس از فعال‌سازی GitHub Pages برای شاخه `doctor` و پوشه ریشه، فایل `index.html` در دسترس قرار می‌گیرد.
 
-The `dice` branch is the development branch for the Dice Assault game.
+## دامنه این نسخه
+- بررسی پایه اطلاعاتی که مرورگر اجازه می‌دهد (UA، هسته‌های منطقی، مقدار تقریبی حافظه در مرورگر)
+- گزارش مرحله‌ای و نوار پیشرفت
+- توصیه‌های غیرمخرب و بیان صریح محدودیت‌های مرورگر
 
-The original game source should be preserved unchanged. New integrations and experiments should be developed in separate derived files.
+## محدودیت امنیتی
+صفحه وب بدون عامل محلی نمی‌تواند SMART دیسک، Event Viewer، سرویس‌ها، Startup، رجیستری یا تعمیرهای SFC/DISM را مستقیماً بررسی/اجرا کند. این نسخه هیچ تعمیر خودکاری انجام نمی‌دهد و ادعای تشخیص کامل سلامت ویندوز ندارد.
+
+بازی اصلی در شاخه `dice` بدون تغییر باقی می‌ماند.
