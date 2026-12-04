@@ -152,7 +152,11 @@ try {
   $events = Get-WinEvent -FilterHashtable @{LogName=@("System","Application"); Level=2; StartTime=$since} -MaxEvents 150 -ErrorAction Stop
   foreach ($e in $events) { Add-Line ($e.TimeCreated.ToString() + " | " + $e.LogName + " | ID " + $e.Id + " | " + $e.ProviderName + " | " + (($e.Message -replace "\s+"," ").Substring(0,[math]::Min(250,(($e.Message -replace "\s+"," ").Length))))) }
 } catch {
-  try { $events = Get-EventLog -LogName System -EntryType Error -After $since -Newest 100; foreach ($e in $events) { Add-Line ($e.TimeGenerated.ToString() + " | System | ID " + $e.EventID + " | " + $e.Source + " | " + $e.Message) } } catch { Add-Line "Event log query unavailable or access denied." }
+  try {
+    $legacyEvents = @(Get-EventLog -LogName System -EntryType Error -After $since -Newest 100)
+    $events = @($legacyEvents | ForEach-Object { New-Object PSObject -Property @{ LogName="System"; Id=$_.EventID; ProviderName=$_.Source; TimeCreated=$_.TimeGenerated; Message=$_.Message } })
+    foreach ($e in $events) { Add-Line ($e.TimeCreated.ToString() + " | " + $e.LogName + " | ID " + $e.Id + " | " + $e.ProviderName + " | " + $e.Message) }
+  } catch { Add-Line "Event log query unavailable or access denied." }
 }
 Add-Section "Repeated error event summary (last 14 days)"
 try {
