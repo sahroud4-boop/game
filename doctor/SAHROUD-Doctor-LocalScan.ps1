@@ -91,7 +91,7 @@ try {
   } else { Add-Line "No duplicate startup names detected in this WMI inventory." }
   Add-Line "Startup count alone does not establish boot impact. Check Task Manager > Startup apps for measured Startup impact and disable only entries you recognize and do not need."
 } catch { Add-Line "WMI startup command inventory unavailable." }
-Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی سرویس‌ها" -PercentComplete 70
+Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی سرویس‌ها" -PercentComplete 64
 Add-Section "Services (automatic start, read-only)"
 $services = Get-WmiCompat "Win32_Service" | Where-Object { $_.StartMode -eq "Auto" }
 foreach ($svc in $services) { Add-Line ($svc.Name + " | State: " + $svc.State + " | Start: " + $svc.StartMode + " | " + $svc.DisplayName) }
