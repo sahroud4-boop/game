@@ -29,6 +29,39 @@ if ($ram) {
   Add-Line ("Total RAM (GB): " + [math]::Round(($total / 1GB),2))
   foreach ($m in $ram) { Add-Line ("Module: " + $m.Manufacturer + " | " + $m.PartNumber + " | " + [math]::Round(($m.Capacity/1GB),2) + " GB | " + $m.Speed + " MHz") }
 } else { Add-Line "RAM details unavailable through WMI/CIM." }
+Write-Progress -Activity "SAHROUD Windows Doctor" -Status "نمونه‌برداری مصرف CPU و پردازش‌ها (۳ ثانیه)" -PercentComplete 32
+Add-Section "Live resource snapshot (short sample)"
+try {
+  $logicalCpu = [int](Get-WmiCompat "Win32_ComputerSystem" | Select-Object -ExpandProperty NumberOfLogicalProcessors)
+  if ($logicalCpu -lt 1) { $logicalCpu = 1 }
+  $procStart = Get-Process | Select-Object Id, ProcessName, CPU, WorkingSet
+  Start-Sleep -Seconds 3
+  $procEnd = Get-Process | Select-Object Id, ProcessName, CPU, WorkingSet
+  $startById = @{}
+  foreach ($p in $procStart) { $startById[[int]$p.Id] = $p }
+  $cpuRows = @()
+  foreach ($p in $procEnd) {
+    if ($startById.ContainsKey([int]$p.Id) -and $null -ne $p.CPU -and $null -ne $startById[[int]$p.Id].CPU) {
+      $delta = [double]$p.CPU - [double]$startById[[int]$p.Id].CPU
+      if ($delta -ge 0) {
+        $cpuRows += New-Object PSObject -Property @{ Name=$p.ProcessName; Id=$p.Id; CpuPct=[math]::Round(($delta / 3 / $logicalCpu * 100),1); MemoryMB=[math]::Round(($p.WorkingSet / 1MB),1) }
+      }
+    }
+  }
+  Add-Line "CPU ranking uses process CPU-time delta over a 3-second sample; percentages are normalized by logical processor count and may vary."
+  Add-Line "Top CPU processes:"
+  foreach ($p in ($cpuRows | Sort-Object CpuPct -Descending | Select-Object -First 8)) { Add-Line ("  " + $p.Name + " (PID " + $p.Id + ") | CPU approx " + $p.CpuPct + "% | RAM " + $p.MemoryMB + " MB") }
+  Add-Line "Top memory processes:"
+  foreach ($p in ($cpuRows | Sort-Object MemoryMB -Descending | Select-Object -First 8)) { Add-Line ("  " + $p.Name + " (PID " + $p.Id + ") | RAM " + $p.MemoryMB + " MB | sampled CPU " + $p.CpuPct + "%") }
+} catch { Add-Line "Process resource sampling unavailable on this system/session." }
+Add-Section "Logical volumes free space"
+try {
+  $volumes = Get-WmiCompat "Win32_LogicalDisk" | Where-Object { $_.DriveType -eq 3 -and $_.Size -gt 0 }
+  foreach ($v in $volumes) {
+    $freePct = [math]::Round(($v.FreeSpace / $v.Size * 100),1)
+    Add-Line ($v.DeviceID + " | " + $v.VolumeName + " | Free " + [math]::Round(($v.FreeSpace/1GB),2) + " GB of " + [math]::Round(($v.Size/1GB),2) + " GB (" + $freePct + "% free)")
+  }
+} catch { Add-Line "Logical volume free-space query unavailable." }
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی دیسک‌ها و SMART" -PercentComplete 40
 Add-Section "Disk / SMART"
 $disks = Get-WmiCompat "Win32_DiskDrive"
