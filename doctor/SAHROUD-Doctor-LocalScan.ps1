@@ -219,7 +219,8 @@ try {
 } catch {}
 try {
   if ($perfEvents) {
-    $appDelay = @($perfEvents | Where-Object { $_.Id -in @(101,102,103,106,110,111) })
+    $appDelayIds = @(101,102,103,106,110,111)
+    $appDelay = @($perfEvents | Where-Object { $appDelayIds -contains $_.Id })
     if ($appDelay.Count -gt 0) { $findings.Add("INFO: $($appDelay.Count) startup/application performance degradation event(s) were logged in the collected sample. Review event details to identify the specific app, service, driver, or task; do not disable components based only on event count.") }
     $bootPerf = @($perfEvents | Where-Object { $_.Id -eq 100 })
     if ($bootPerf.Count -gt 0) { $findings.Add("INFO: $($bootPerf.Count) boot-performance event 100 record(s) were found in the sample. Compare boot duration and event data across dates to establish a trend.") }
