@@ -21,6 +21,15 @@ Add-Line ("OS: " + (Get-WmiCompat "Win32_OperatingSystem" | Select-Object -Expan
 Add-Line ("OS Version: " + (Get-WmiCompat "Win32_OperatingSystem" | Select-Object -ExpandProperty Version))
 Add-Line ("Last Boot: " + (Get-WmiCompat "Win32_OperatingSystem" | Select-Object -ExpandProperty LastBootUpTime))
 Add-Line ("PowerShell: " + $PSVersionTable.PSVersion.ToString())
+Add-Line ("OS Architecture: " + (Get-WmiCompat "Win32_OperatingSystem" | Select-Object -ExpandProperty OSArchitecture))
+Add-Line ("PowerShell Process Architecture: " + [IntPtr]::Size * 8 + "-bit")
+try {
+  $currentIdentity = [Security.Principal.WindowsIdentity]::GetCurrent()
+  $currentPrincipal = New-Object Security.Principal.WindowsPrincipal($currentIdentity)
+  $isAdmin = $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+  Add-Line ("Running with Administrator rights: " + $isAdmin)
+  if (!$isAdmin) { Add-Line "NOTE: Running without elevation can limit access to some device, event, and system inventories; the launcher does not request UAC automatically." }
+} catch { Add-Line "Administrator privilege status could not be determined." }
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی حافظه" -PercentComplete 25
 Add-Section "Physical Memory"
 $ram = Get-WmiCompat "Win32_PhysicalMemory"
