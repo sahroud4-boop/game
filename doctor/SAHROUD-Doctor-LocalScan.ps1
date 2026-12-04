@@ -194,6 +194,36 @@ try {
     if ($bootEvents.Count -gt 0) { Add-Line "Recent boot-performance event 100 records are included above; review duration fields in event details/message where available." }
   } else { Add-Line "No matching boot/startup performance events found in the returned time window." }
 } catch { Add-Line "Diagnostics-Performance log unavailable, disabled, or access denied (common on some Windows editions/configurations)." }
+Add-Section "Daily event timeline for cautious correlation (last 14 days)"
+try {
+  $dailyRows = @()
+  if ($events) {
+    foreach ($e in $events) {
+      if ($e.TimeCreated) {
+        $dayKey = $e.TimeCreated.ToString("yyyy-MM-dd")
+        $dailyRows += New-Object PSObject -Property @{ Day=$dayKey; Kind="System/Application error"; EventId=$e.Id }
+      }
+    }
+  }
+  if ($perfEvents) {
+    foreach ($e in $perfEvents) {
+      if ($e.TimeCreated) {
+        $dayKey = $e.TimeCreated.ToString("yyyy-MM-dd")
+        $dailyRows += New-Object PSObject -Property @{ Day=$dayKey; Kind="Boot/startup performance"; EventId=$e.Id }
+      }
+    }
+  }
+  if ($dailyRows.Count -gt 0) {
+    $dayGroups = @($dailyRows | Group-Object -Property Day | Sort-Object Name -Descending | Select-Object -First 14)
+    Add-Line "Counts by calendar day from the retrieved event samples (limited samples may omit records):"
+    foreach ($dayGroup in $dayGroups) {
+      $errorCount = @($dayGroup.Group | Where-Object { $_.Kind -eq "System/Application error" }).Count
+      $perfCount = @($dayGroup.Group | Where-Object { $_.Kind -eq "Boot/startup performance" }).Count
+      Add-Line ($dayGroup.Name + " | System/Application error events: " + $errorCount + " | Boot/startup performance events: " + $perfCount)
+    }
+    Add-Line "Same-day occurrence is a temporal clue only, not proof that an error caused a slow boot or application delay. Compare event details and repeat under the affected scenario."
+  } else { Add-Line "No usable timestamps from the collected event samples; daily timeline skipped." }
+} catch { Add-Line "Daily event timeline could not be generated." }
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "بررسی وضعیت Windows Update" -PercentComplete 78
 Add-Section "Windows Update inventory (read-only)"
 try {
