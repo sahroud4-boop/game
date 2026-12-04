@@ -57,6 +57,31 @@ try {
   try { $events = Get-EventLog -LogName System -EntryType Error -After $since -Newest 100; foreach ($e in $events) { Add-Line ($e.TimeGenerated.ToString() + " | System | ID " + $e.EventID + " | " + $e.Source + " | " + $e.Message) } } catch { Add-Line "Event log query unavailable or access denied." }
 }
 Write-Progress -Activity "SAHROUD Windows Doctor" -Status "تکمیل گزارش" -PercentComplete 100
+Write-Progress -Activity "SAHROUD Windows Doctor" -Status "تحلیل اولیه یافته‌ها" -PercentComplete 92
+Add-Section "Rule-based preliminary findings"
+$findings = New-Object System.Collections.Generic.List[string]
+try {
+  $ramTotalGB = [math]::Round(((($ram | Measure-Object -Property Capacity -Sum).Sum) / 1GB),2)
+  if ($ramTotalGB -gt 0 -and $ramTotalGB -lt 4) { $findings.Add("WARNING: RAM is below 4 GB; memory pressure may contribute to slowness. Confirm with Task Manager before upgrading.") }
+  elseif ($ramTotalGB -ge 4) { $findings.Add("INFO: RAM inventory is $ramTotalGB GB. Capacity alone does not establish whether memory is a bottleneck.") }
+} catch {}
+try {
+  foreach ($d in $disks) {
+    if ($d.Status -and $d.Status -notmatch "^OK$") { $findings.Add("WARNING: Disk reports status '$($d.Status)' for '$($d.Model)'; run a vendor diagnostic and back up important data.") }
+  }
+} catch {}
+try {
+  foreach ($s in $smart) {
+    if ($s.PredictFailure -eq $true) { $findings.Add("CRITICAL: SMART predicts disk failure. Back up important files promptly and confirm with a manufacturer diagnostic.") }
+  }
+} catch {}
+try {
+  $stoppedAuto = @($services | Where-Object { $_.State -ne "Running" })
+  if ($stoppedAuto.Count -gt 0) { $findings.Add("INFO: $($stoppedAuto.Count) automatic-start services are not running. This can be normal; do not enable/disable services solely from this count.") }
+} catch {}
+if ($findings.Count -eq 0) { $findings.Add("No high-confidence rule-based warning was detected from the available inventory. This is not a clean bill of health.") }
+foreach ($finding in $findings) { Add-Line $finding }
+Add-Line "Interpretation: these are preliminary heuristics. Correlate with Task Manager (CPU, Memory, Disk), workload, and repeated event IDs before taking action."
 Add-Section "Safety notes"
 Add-Line "This report gathers read-only inventory and recent error data. It has not changed system settings."
 Add-Line "SMART results can be unavailable or incomplete; use the disk vendor diagnostic for confirmation."
