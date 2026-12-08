@@ -7,6 +7,7 @@ on:
     paths:
       - 'SAHROUD-Step-by-Step-Android-Project.zip'
       - '.github/workflows/build-step-by-step-android.yml'
+      - 'android-icon/**'
   workflow_dispatch:
 
 permissions:
@@ -26,13 +27,19 @@ jobs:
             exit 1
           }
 
-      - name: Extract Android project
+      - name: Extract Android project and apply launcher icon
         run: |
           mkdir -p android-project
           unzip -q SAHROUD-Step-by-Step-Android-Project.zip -d android-project
           test -f android-project/settings.gradle
           test -f android-project/app/build.gradle
           test -f android-project/app/src/main/AndroidManifest.xml
+          RES=android-project/app/src/main/res
+          mkdir -p "$RES/drawable" "$RES/mipmap-anydpi-v26" "$RES/values"
+          cp android-icon/ic_launcher_foreground.xml "$RES/drawable/"
+          cp android-icon/ic_launcher.xml "$RES/mipmap-anydpi-v26/"
+          cp android-icon/launcher_background.xml "$RES/values/launcher_background.xml"
+          sed -i 's/<application /<application android:icon="@mipmap\/ic_launcher" /' android-project/app/src/main/AndroidManifest.xml
 
       - name: Set up Java
         uses: actions/setup-java@v4
