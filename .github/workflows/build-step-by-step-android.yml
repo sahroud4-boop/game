@@ -1,0 +1,58 @@
+name: Build SAHROUD Step-by-Step Android APK
+
+on:
+  push:
+    branches:
+      - step-by-step-android
+    paths:
+      - 'SAHROUD-Step-by-Step-Android-Project.zip'
+      - '.github/workflows/build-step-by-step-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Android project archive
+        run: |
+          test -f SAHROUD-Step-by-Step-Android-Project.zip || {
+            echo "::error::Upload SAHROUD-Step-by-Step-Android-Project.zip to the branch root first."
+            exit 1
+          }
+
+      - name: Extract Android project
+        run: |
+          mkdir -p android-project
+          unzip -q SAHROUD-Step-by-Step-Android-Project.zip -d android-project
+          test -f android-project/settings.gradle
+          test -f android-project/app/build.gradle
+          test -f android-project/app/src/main/AndroidManifest.xml
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        working-directory: android-project
+        run: gradle --no-daemon assembleDebug
+
+      - name: Publish APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAHROUD-Step-by-Step-Android-APK
+          path: android-project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
