@@ -783,7 +783,7 @@ function exitMatch(){
 }
 function checkMatchEnd(){if(!match||match.over)return true;if(match.sides[0].hand.length===0&&match.sides[1].hand.length===0){finishMatch(-1);return true;}const lost=[0,1].map(owner=>{const hand=match.sides[owner].hand.filter(p=>typeOf(p)!=='king').length;const field=match.board.filter(p=>p&&p.owner===owner&&typeOf(p)!=='king').length;return hand+field===0;});if(lost[0]&&lost[1]){finishMatch(-1);return true;}if(lost[0]){finishMatch(1);return true;}if(lost[1]){finishMatch(0);return true;}return false;}
 function finishMatch(winner){
- if(!match||match.over)return;if(aiSimulationDepth>0){match.over=true;match.winner=winner;return;}match.over=true;match.winner=winner;actionMode=null;selectedPiece=null;match.pendingNavy=[];
+ if(!match||match.over)return;if(aiSimulationDepth>0){match.over=true;match.winner=winner;match.pendingNavy=[];match.sides[0].grave=[];match.sides[1].grave=[];return;}match.over=true;match.winner=winner;actionMode=null;selectedPiece=null;match.pendingNavy=[];
  addGameLog(winner===0?'🏆 بازیکن برنده مسابقه شد.':winner===1?'🏆 ربات برنده مسابقه شد.':'🤝 مسابقه مساوی شد.',null);
  const ownGrave=match.sides[0].grave.slice(),enemyGrave=match.sides[1].grave.slice();
  const destroyed={};ownGrave.forEach(p=>{destroyed[p.code]=(destroyed[p.code]||0)+1;});
