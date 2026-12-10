@@ -646,41 +646,56 @@ function ai4RobustScore(state,action,owner){
  for(let hp=1;hp<=6;hp++){const test={...action,hp},next=aiApplyCandidate(state,test,owner);if(next){total+=aiEvaluate(next);count++;}}
  return count?total/count:null;
 }
-function aiChooseMove(level){
- const root=aiClone(),first=aiCandidates(root,1);if(!first.length)return null;
- const beam=level===4?7:5,depth=level===4?4:level===3?3:2;
- function rankActions(state,owner,actions,robustLayer=false){
-  return actions.map(action=>{
-   const next=aiApplyCandidate(state,action,owner);if(!next)return null;
-   let score=aiEvaluate(next),bias=level===4&&owner===1?ai4PlacementBias(state,action,next):0;
-   if(level===4&&(robustLayer||owner===1&&robustLayer===true)){const robust=ai4RobustScore(state,action,owner);if(robust!==null)score=score*.35+robust*.65;}
-   return {action,next,score,bias};
-  }).filter(Boolean).sort((a,b)=>owner===1?(b.score+b.bias)-(a.score+a.bias):(a.score-a.bias)-(b.score-b.bias)).slice(0,beam);
+ function aiStillThinking(activeMatch){return !!activeMatch&&match===activeMatch&&!activeMatch.over&&activeMatch.turn===1&&!actionMode;}
+ function aiCreateYieldController(activeMatch){let pending=0;return async function(){if(!aiStillThinking(activeMatch))return false;if(++pending<8)return true;pending=0;await new Promise(resolve=>setTimeout(resolve,0));return aiStillThinking(activeMatch);};}
+ async function ai4RobustScoreAsync(state,action,owner,yieldControl){
+  if(action.kind!=='place'&&!(action.kind==='king'&&action.mode==='yellowPlace'))return null;
+  const card=state.sides[owner].hand.find(p=>p.uid===action.uid);if(!card||card.hp!=null)return null;
+  let total=0,count=0;
+  for(let hp=1;hp<=6;hp++){const test={...action,hp},next=aiApplyCandidate(state,test,owner);if(next){total+=aiEvaluate(next);count++;}if(!await yieldControl())return undefined;}
+  return count?total/count:null;
  }
- function search(state,plies,maximizing,alpha,beta,robustLayer=false){
-  if(plies<=0)return aiEvaluate(state);
-  const owner=maximizing?1:0,actions=aiCandidates(state,owner);if(!actions.length)return aiEvaluate(state);
-  const ranked=rankActions(state,owner,actions,robustLayer);if(!ranked.length)return aiEvaluate(state);
-  let best=maximizing?-Infinity:Infinity;
-  for(const item of ranked){const value=search(item.next,plies-1,!maximizing,alpha,beta,false);if(maximizing){best=Math.max(best,value);alpha=Math.max(alpha,best);}else{best=Math.min(best,value);beta=Math.min(beta,best);}if(beta<=alpha)break;}
-  return best;
+ async function aiChooseMove(level,yieldControl,activeMatch){
+  const root=aiClone(),first=aiCandidates(root,1);if(!first.length)return null;
+  const beam=level===4?7:5,depth=level===4?4:level===3?3:2;
+  async function rankActions(state,owner,actions,robustLayer=false){
+   const ranked=[];
+   for(const action of actions){
+    const next=aiApplyCandidate(state,action,owner);if(next){
+     let score=aiEvaluate(next),bias=level===4&&owner===1?ai4PlacementBias(state,action,next):0;
+     if(level===4&&(robustLayer||owner===1&&robustLayer===true)){const robust=await ai4RobustScoreAsync(state,action,owner,yieldControl);if(robust===undefined)return undefined;if(robust!==null)score=score*.35+robust*.65;}
+     ranked.push({action,next,score,bias});
+    }
+    if(!await yieldControl())return undefined;
+   }
+   return ranked.sort((a,b)=>owner===1?(b.score+b.bias)-(a.score+a.bias):(a.score-a.bias)-(b.score+b.bias)).slice(0,beam);
+  }
+  async function search(state,plies,maximizing,alpha,beta,robustLayer=false){
+   if(!aiStillThinking(activeMatch))return undefined;
+   if(plies<=0)return aiEvaluate(state);
+   const owner=maximizing?1:0,actions=aiCandidates(state,owner);if(!actions.length)return aiEvaluate(state);
+   const ranked=await rankActions(state,owner,actions,robustLayer);if(ranked===undefined)return undefined;if(!ranked.length)return aiEvaluate(state);
+   let best=maximizing?-Infinity:Infinity;
+   for(const item of ranked){const value=await search(item.next,plies-1,!maximizing,alpha,beta,false);if(value===undefined)return undefined;if(maximizing){best=Math.max(best,value);alpha=Math.max(alpha,best);}else{best=Math.min(best,value);beta=Math.min(beta,best);}if(beta<=alpha)break;}
+   return best;
+  }
+  const ranked=await rankActions(root,1,first,true);if(ranked===undefined)return null;let chosen=ranked[0],best=-Infinity;
+  for(const item of ranked){const value=depth===1?item.score:await search(item.next,depth-1,false,-Infinity,Infinity,true);if(value===undefined)return null;const adjusted=value+item.score*.035+item.bias;if(adjusted>best){best=adjusted;chosen=item;}}
+  return chosen?chosen.action:first[0];
  }
- const ranked=rankActions(root,1,first,true);let chosen=ranked[0],best=-Infinity;
- for(const item of ranked){const value=depth===1?item.score:search(item.next,depth-1,false,-Infinity,Infinity,true);const adjusted=value+item.score*.035+item.bias;if(adjusted>best){best=adjusted;chosen=item;}}
- return chosen?chosen.action:first[0];
-}
-function aiExecute(action){if(!action)return false;const side=match.sides[1];if(action.kind==='king'){const ok=aiPerformKingAction(1,action);if(ok)match.message='حریف با تحلیل چندمرحله‌ای از قابلیت پادشاه استفاده کرد.';return ok;}if(action.kind==='stripe'||action.kind==='normal_attack'){const source=match.board[action.source],target=match.board[action.target];if(!source||!target||(action.kind==='stripe'&&isFrozen(source)))return false;const targetCode=target.code;animateProjectile(action.source,action.target);const amount=source.hp<=3?1:2,actual=Math.min(amount,Math.max(0,target.shield?target.shield.hp:target.hp));if(action.kind==='normal_attack'){match.normalAttackThisTurn=match.normalAttackThisTurn||[false,false];match.normalAttackThisTurn[1]=true;}damageAt(action.target,amount,source);if(action.kind==='normal_attack'&&source.code==='normal'&&targetCode==='normal')triggerCoralOnNormalHit(1,targetCode);triggerBlackAttachment(source);if(action.kind==='stripe')increaseHp(source,actual);else match.freeAttackUsed[1]=true;match.message=action.kind==='stripe'?'حریف با تاس خط‌دار حمله کرد و '+fa(actual)+' جان گرفت.':'حریف با حملهٔ رایگان تاس معمولی '+fa(actual)+' جان کم کرد.';return true;}
+ function aiExecute(action){if(!action)return false;const side=match.sides[1];if(action.kind==='king'){const ok=aiPerformKingAction(1,action);if(ok)match.message='حریف با تحلیل چندمرحله‌ای از قابلیت پادشاه استفاده کرد.';return ok;}if(action.kind==='stripe'||action.kind==='normal_attack'){const source=match.board[action.source],target=match.board[action.target];if(!source||!target||(action.kind==='stripe'&&isFrozen(source)))return false;const targetCode=target.code;animateProjectile(action.source,action.target);const amount=source.hp<=3?1:2,actual=Math.min(amount,Math.max(0,target.shield?target.shield.hp:target.hp));if(action.kind==='normal_attack'){match.normalAttackThisTurn=match.normalAttackThisTurn||[false,false];match.normalAttackThisTurn[1]=true;}damageAt(action.target,amount,source);if(action.kind==='normal_attack'&&source.code==='normal'&&targetCode==='normal')triggerCoralOnNormalHit(1,targetCode);triggerBlackAttachment(source);if(action.kind==='stripe')increaseHp(source,actual);else match.freeAttackUsed[1]=true;match.message=action.kind==='stripe'?'حریف با تاس خط‌دار حمله کرد و '+fa(actual)+' جان گرفت.':'حریف با حملهٔ رایگان تاس معمولی '+fa(actual)+' جان کم کرد.';return true;}
  if(action.kind==='plum'){const ok=applyPlumBluePotion(1,action.uid,action.target);if(ok)match.message='ربات تاس آلویی را برای دادن معجون آبی فعال کرد.';return ok;}if(action.kind==='ice'){const ok=applyIceAction(1,action.uid,[action.targetA,action.targetB]);if(ok)match.message='ربات با تحلیل خود تاس سبزآبی تیره را قربانی کرد و دو نیروی حریف را یخ زد.';return ok;}if(action.kind==='potion'||action.kind==='potion_enemy'){const card=side.hand.find(p=>p.uid===action.uid),target=match.board[action.target];if(!card||!target)return false;if(action.hp!=null)card.hp=action.hp;else rollHp(card);if(action.kind==='potion_enemy'){attachPotion(target,card);}else{removeFromHand(1,card);if(card.code==='pot_green')increaseHp(target,card.hp);else applyBluePotion(target,card);syncJade();}match.message='حریف از معجون خود استفاده کرد.';return true;}
  const card=side.hand.find(p=>p.uid===action.uid);if(!card)return false;if(action.hp!=null)card.hp=action.hp;else rollHp(card);deployCard(1,card,action.index);match.message='حریف '+codeTitle(card.code)+' را وارد خانه '+fa(action.index+1)+' کرد.';return true;}
-function aiChooseFreeAttack(){if(!match||match.freeAttackUsed[1])return null;const root=aiClone(),base=aiEvaluate(root),actions=[];root.board.forEach((p,source)=>{if(p&&p.owner===1&&p.code==='normal')root.board.forEach((q,target)=>{if(q&&q.owner===0&&typeOf(q)!=='king'&&areAdjacent(source,target))actions.push({kind:'normal_attack',source,target});});});let best=null,bestScore=base;for(const action of actions){const next=aiApplyCandidate(root,action,1);if(!next)continue;const score=aiEvaluate(next);if(score>bestScore+1){bestScore=score;best=action;}}return best;}
+ async function aiChooseFreeAttack(yieldControl){if(!match||match.freeAttackUsed[1])return null;const root=aiClone(),base=aiEvaluate(root),actions=[];root.board.forEach((p,source)=>{if(p&&p.owner===1&&p.code==='normal')root.board.forEach((q,target)=>{if(q&&q.owner===0&&typeOf(q)!=='king'&&areAdjacent(source,target))actions.push({kind:'normal_attack',source,target});});});let best=null,bestScore=base;for(const action of actions){const next=aiApplyCandidate(root,action,1);if(next){const score=aiEvaluate(next);if(score>bestScore+1){bestScore=score;best=action;}}if(!await yieldControl())return null;}return best;}
 
-function botTurn(){if(!match||match.over||match.turn!==1||actionMode)return;match.message='ربات تحلیل را آغاز کرد؛ در حال بررسی حرکت‌های مجاز و وضعیت زمین...';renderGame();const level=match.aiLevel||1,side=match.sides[1];
- if(level===1){let safety=0;while(match.turn===1&&match.actions>0&&!match.over&&safety++<3){if(actionMode)break;if(!mustPlaceKing(side)&&Math.random()<0.2&&botUseKing()){match.actions--;if(checkMatchEnd())return;continue;}let card;if(mustPlaceKing(side))card=side.hand.find(p=>typeOf(p)==='king');else{const choices=side.hand.filter(p=>!['pot_green','pot_blue','pot_white','pot_black'].includes(p.code));card=choices.length?randomOf(choices):null;}if(!card){endSideTurn(1);return;}if(['pot_green','pot_blue'].includes(card.code)){const targets=match.board.map((p,i)=>p&&p.owner===1&&!isPotion(p)&&(!p.shield||card.code!=='pot_blue'||p.code==='sp_rosegold')?i:-1).filter(i=>i>=0);if(targets.length){const i=randomOf(targets),t=match.board[i];rollHp(card);removeFromHand(1,card);if(card.code==='pot_green')increaseHp(t,card.hp);else applyBluePotion(t,card);match.actions--;continue;}card=side.hand.find(p=>p!==card&&!['pot_green','pot_blue','pot_white','pot_black'].includes(p.code))||card;}if(['pot_white','pot_black'].includes(card.code)){const targets=match.board.map((p,i)=>p&&p.owner===0&&!isPotion(p)?i:-1).filter(i=>i>=0);if(targets.length){rollHp(card);attachPotion(match.board[randomOf(targets)],card);match.actions--;continue;}card=side.hand.find(p=>p!==card&&!['pot_white','pot_black'].includes(p.code))||null;}if(!card)break;rollHp(card);const empty=match.board.map((p,i)=>p?-1:i).filter(i=>i>=0);if(!empty.length)break;deployCard(1,card,randomOf(empty));match.actions--;if(actionMode){renderGame();return;}if(checkMatchEnd())return;}if(match&&match.turn===1&&!match.over&&!actionMode)endSideTurn(1);return;}
- {const free=aiChooseFreeAttack();if(free){aiExecute(free);addGameLog('ربات پیش از حرکت اصلی از حملهٔ رایگان تاس معمولی استفاده کرد.',1);if(actionMode){renderGame();return;}if(checkMatchEnd())return;}}
- if(level!==4&&!mustPlaceKing(side)&&side.kingUses<3){const useChance=level===3?.78:.38;if(Math.random()<useChance&&botUseKing()){match.actions--;if(actionMode){renderGame();return;}if(checkMatchEnd())return;endSideTurn(1);return;}}
- const move=aiChooseMove(level);if(!move){endSideTurn(1);return;}aiExecute(move);match.actions--;logCurrentMessage(1);if(actionMode){renderGame();return;}if(checkMatchEnd())return;endSideTurn(1);}
+ async function botTurn(){if(!match||match.over||match.turn!==1||actionMode)return;const activeMatch=match;match.message='ربات تحلیل را آغاز کرد؛ در حال بررسی حرکت‌های مجاز و وضعیت زمین...';renderGame();const level=match.aiLevel||1,side=match.sides[1];
+  if(level===1){let safety=0;while(match.turn===1&&match.actions>0&&!match.over&&safety++<3){if(actionMode)break;if(!mustPlaceKing(side)&&Math.random()<0.2&&botUseKing()){match.actions--;if(checkMatchEnd())return;continue;}let card;if(mustPlaceKing(side))card=side.hand.find(p=>typeOf(p)==='king');else{const choices=side.hand.filter(p=>!['pot_green','pot_blue','pot_white','pot_black'].includes(p.code));card=choices.length?randomOf(choices):null;}if(!card){endSideTurn(1);return;}if(['pot_green','pot_blue'].includes(card.code)){const targets=match.board.map((p,i)=>p&&p.owner===1&&!isPotion(p)&&(!p.shield||card.code!=='pot_blue'||p.code==='sp_rosegold')?i:-1).filter(i=>i>=0);if(targets.length){const i=randomOf(targets),t=match.board[i];rollHp(card);removeFromHand(1,card);if(card.code==='pot_green')increaseHp(t,card.hp);else applyBluePotion(t,card);match.actions--;continue;}card=side.hand.find(p=>p!==card&&!['pot_green','pot_blue','pot_white','pot_black'].includes(p.code))||card;}if(['pot_white','pot_black'].includes(card.code)){const targets=match.board.map((p,i)=>p&&p.owner===0&&!isPotion(p)?i:-1).filter(i=>i>=0);if(targets.length){rollHp(card);attachPotion(match.board[randomOf(targets)],card);match.actions--;continue;}card=side.hand.find(p=>p!==card&&!['pot_white','pot_black'].includes(p.code))||null;}if(!card)break;rollHp(card);const empty=match.board.map((p,i)=>p?-1:i).filter(i=>i>=0);if(!empty.length)break;deployCard(1,card,randomOf(empty));match.actions--;if(actionMode){renderGame();return;}if(checkMatchEnd())return;}if(match&&match.turn===1&&!match.over&&!actionMode)endSideTurn(1);return;}
+  const yieldControl=aiCreateYieldController(activeMatch);
+  {const free=await aiChooseFreeAttack(yieldControl);if(!aiStillThinking(activeMatch))return;if(free){aiExecute(free);addGameLog('ربات پیش از حرکت اصلی از حملهٔ رایگان تاس معمولی استفاده کرد.',1);if(actionMode){renderGame();return;}if(checkMatchEnd())return;}}
+  if(level!==4&&!mustPlaceKing(side)&&side.kingUses<3){const useChance=level===3?.78:.38;if(Math.random()<useChance&&botUseKing()){match.actions--;if(actionMode){renderGame();return;}if(checkMatchEnd())return;endSideTurn(1);return;}}
+  const move=await aiChooseMove(level,yieldControl,activeMatch);if(!aiStillThinking(activeMatch))return;if(!move){endSideTurn(1);return;}aiExecute(move);match.actions--;logCurrentMessage(1);if(actionMode){renderGame();return;}if(checkMatchEnd())return;endSideTurn(1);}
 
-function awardRuby(owner,amount=1){if(!match||match.over)return;match.sides[owner].rubies=Math.min(7,match.sides[owner].rubies+amount);addGameLog((owner===0?'بازیکن':'ربات')+' یک یاقوت گرفت؛ مجموع یاقوت‌ها '+fa(match.sides[owner].rubies)+' شد.',owner);}
+ function awardRuby(owner,amount=1){if(!match||match.over)return;match.sides[owner].rubies=Math.min(7,match.sides[owner].rubies+amount);addGameLog((owner===0?'بازیکن':'ربات')+' یک یاقوت گرفت؛ مجموع یاقوت‌ها '+fa(match.sides[owner].rubies)+' شد.',owner);}
 function checkLines(){if(!match||match.over)return;if(match._lineResolveNotBefore&&Date.now()<match._lineResolveNotBefore)return;match.resolvedLines=match.resolvedLines||{};const completed=[];for(const line of boardLines()){const key=line.join(','),row=line.map(i=>match.board[i]);if(!row.every(Boolean)){delete match.resolvedLines[key];continue;}if(row.some(p=>isPotion(p)||p.shield)){delete match.resolvedLines[key];match.message='این ردیف یا ستون معجون/سپر دارد؛ محاسبه انجام نمی‌شود و تاس‌ها همان‌جا می‌مانند.';continue;}const signature=row.map(p=>p.uid).join(',');if(match.resolvedLines[key]===signature)continue;const totals=[0,0];row.forEach(p=>totals[p.owner]+=p.hp||0);completed.push({key,signature,line:line.slice(),row:row.slice(),totals,winner:totals[0]===totals[1]?-1:(totals[0]>totals[1]?0:1),orientation:Math.floor(line[0]/4)===Math.floor(line[1]/4)?'h':'v'});}
  if(!completed.length)return;completed.forEach(x=>match.resolvedLines[x.key]=x.signature);const hasCross=completed.some(x=>x.orientation==='h')&&completed.some(x=>x.orientation==='v');if(hasCross){match.sides[0].rubies=Math.min(7,match.sides[0].rubies+1);match.sides[1].rubies=Math.min(7,match.sides[1].rubies+1);addGameLog('یک ردیف افقی و ستون عمودی هم‌زمان کامل شدند؛ هر دو طرف دقیقاً یک یاقوت گرفتند.',null);}else{completed.forEach(result=>{if(result.winner>=0){const owner=result.winner;match.sides[owner].rubies=Math.min(7,match.sides[owner].rubies+1);addGameLog((owner===0?'بازیکن':'ربات')+' برای برد یک خط یک یاقوت گرفت.',owner);}});}
  const decisions=new Map();for(const result of completed){const label=result.orientation==='h'?'ردیف افقی':'ستون عمودی';addGameLog(label+' '+result.line.map(x=>fa(x+1)).join('، ')+' کامل شد؛ مجموع بازیکن '+fa(result.totals[0])+' و ربات '+fa(result.totals[1])+'.',null);for(const piece of result.row){const old=decisions.get(piece.uid)||{piece,return:false,grave:false,winningForce:false};if(hasCross||result.winner===-1||piece.owner===result.winner||typeOf(piece)==='king')old.return=true;else old.grave=true;if(result.winner>=0&&piece.owner===result.winner)old.winningForce=true;decisions.set(piece.uid,old);}}
@@ -768,7 +783,7 @@ function exitMatch(){
 }
 function checkMatchEnd(){if(!match||match.over)return true;if(match.sides[0].hand.length===0&&match.sides[1].hand.length===0){finishMatch(-1);return true;}const lost=[0,1].map(owner=>{const hand=match.sides[owner].hand.filter(p=>typeOf(p)!=='king').length;const field=match.board.filter(p=>p&&p.owner===owner&&typeOf(p)!=='king').length;return hand+field===0;});if(lost[0]&&lost[1]){finishMatch(-1);return true;}if(lost[0]){finishMatch(1);return true;}if(lost[1]){finishMatch(0);return true;}return false;}
 function finishMatch(winner){
- if(!match||match.over)return;match.over=true;match.winner=winner;actionMode=null;selectedPiece=null;match.pendingNavy=[];
+ if(!match||match.over)return;if(aiSimulationDepth>0){match.over=true;match.winner=winner;return;}match.over=true;match.winner=winner;actionMode=null;selectedPiece=null;match.pendingNavy=[];
  addGameLog(winner===0?'🏆 بازیکن برنده مسابقه شد.':winner===1?'🏆 ربات برنده مسابقه شد.':'🤝 مسابقه مساوی شد.',null);
  const ownGrave=match.sides[0].grave.slice(),enemyGrave=match.sides[1].grave.slice();
  const destroyed={};ownGrave.forEach(p=>{destroyed[p.code]=(destroyed[p.code]||0)+1;});
